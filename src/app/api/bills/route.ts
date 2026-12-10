@@ -12,7 +12,8 @@ const ALLOWED_CADENCE_MONTHS = new Set([1, 3, 6, 12]);
  * Bills/subscriptions, tracked by flagging an existing transaction rather
  * than entered from scratch.
  *
- * GET returns every bill for the household, each carrying its raw
+ * GET returns the signed-in user's own bills (never other household
+ * members' — bills are private, like budgets and goals), each carrying its raw
  * `amount`/`cadenceMonths` plus a derived `monthlyEquivalent`
  * (amount / cadenceMonths) so quarterly/semiannual/annual bills can be
  * rolled into a single "total monthly bills" figure.
@@ -38,7 +39,8 @@ export async function GET() {
     }
 
     const bills = await db.bill.findMany({
-      where: { householdId: user.householdId },
+      // Privacy: scope to the user, not the household.
+      where: { userId: user.id },
       include: { category: true },
       orderBy: { createdAt: "desc" },
     });
